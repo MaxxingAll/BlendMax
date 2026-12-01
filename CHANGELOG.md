@@ -58,6 +58,18 @@ called out separately from automated coverage.
 - A Curve without faces, such as an open line with no bevel, is skipped and
   named in the report. Vertices outside the view keep their true position
   beyond 0..1 and are counted in the report.
+- Adds **BlendMax > Edge > Total Edge Length**, a checkbox that turns on a
+  readout at the bottom right of every 3D viewport. In Edit Mode it shows the
+  summed length of the selected edges, however many there are, for example
+  `Total edge length: 2673.0 mm (25 edges)`. When the selection is several
+  separate chains, a line per chain follows, longest first, marked closed or
+  branched where that applies (more than eight chains fold into one line).
+- Lengths are in world space, so object scale counts, and use the scene's
+  Units panel (length unit and Unit Scale). Edges of different objects never
+  join into one chain.
+- The readout follows selection changes, edits and undo. It is not saved in
+  the .blend and adds nothing to the scene; the switch is off in each new
+  session.
 
 ## Blender Importer 0.1.20 — Unreleased
 

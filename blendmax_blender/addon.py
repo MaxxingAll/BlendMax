@@ -11,7 +11,7 @@ import bpy
 from bpy.props import BoolProperty, EnumProperty, StringProperty
 from bpy_extras.io_utils import ImportHelper
 
-from . import restart, restart_notice
+from . import blender_edge_chain, restart, restart_notice
 from .errors import BlendMaxImportError
 from .importer import import_blendmax
 from .models import ImportSummary
@@ -437,6 +437,19 @@ class BLENDMAX_MT_curve_uv(bpy.types.Menu):
         )
 
 
+class BLENDMAX_MT_edge(bpy.types.Menu):
+    bl_idname = "BLENDMAX_MT_edge"
+    bl_label = "Edge"
+
+    def draw(self, context):
+        # A checkbox item: the switch for the viewport readout.
+        self.layout.prop(
+            context.window_manager,
+            blender_edge_chain.PROP,
+            text="Total Edge Length",
+        )
+
+
 class BLENDMAX_MT_main(bpy.types.Menu):
     bl_idname = "BLENDMAX_MT_main"
     bl_label = "BlendMax"
@@ -449,6 +462,10 @@ class BLENDMAX_MT_main(bpy.types.Menu):
         self.layout.menu(
             BLENDMAX_MT_curve_uv.bl_idname,
             icon="UV",
+        )
+        self.layout.menu(
+            BLENDMAX_MT_edge.bl_idname,
+            icon="EDGESEL",
         )
 
 
@@ -539,6 +556,7 @@ _CLASSES = (
     BLENDMAX_OT_restart_notice_later,
     BLENDMAX_MT_presentation,
     BLENDMAX_MT_curve_uv,
+    BLENDMAX_MT_edge,
     BLENDMAX_MT_main,
 )
 
@@ -548,11 +566,13 @@ def register() -> None:
         bpy.utils.register_class(item)
     bpy.types.TOPBAR_MT_file_import.append(_menu_import)
     bpy.types.TOPBAR_MT_editor_menus.append(_menu_blendmax)
+    blender_edge_chain.register()
     restart_notice.register()
 
 
 def unregister() -> None:
     restart_notice.unregister()
+    blender_edge_chain.unregister()
     bpy.types.TOPBAR_MT_editor_menus.remove(_menu_blendmax)
     bpy.types.TOPBAR_MT_file_import.remove(_menu_import)
     for item in reversed(_CLASSES):

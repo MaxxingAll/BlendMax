@@ -227,6 +227,43 @@ not a bounding-box fallback.
 **PENDING:** Blender 4.2, the minimum version (its modifier inputs are ID
 properties, covered only by a unit test).
 
+## Edge > Total Edge Length
+
+A viewport readout of the selected edges' summed length, switched by a
+WindowManager property (never saved). Maths in `edge_chain.py`, Blender glue in
+`blender_edge_chain.py`.
+
+**Live pass in Blender 5.3.0** (2026-12-01): the built ZIP unzipped into a
+throwaway profile (`extension install-file` hung on this PC) and enabled by the
+probe; everything below driven by real mouse and keyboard. Scene units
+Millimetres. Objects: `PageFace`, the Storybook page face (24 pieces of
+16.375 mm on R450, then 2280 mm), and `Loop`, a 0.4 m square with object scale 2.
+
+- **BlendMax > Edge** shows **Total Edge Length** as an unticked checkbox; a
+  click turns it on and the menu then shows it ticked. A second click turns it
+  off and the readout disappears at once.
+- Both objects in Edit Mode, all selected: `Total edge length: 5873.0 mm (29
+  edges)`, `Chain 1: 3200.0 mm (4 edges, closed)` (object scale counted),
+  `Chain 2: 2673.0 mm (25 edges)`, bottom right of the viewport.
+- Alt+A: `no edges selected`. Edge mode, one click on the flat edge: `2280.0 mm
+  (1 edge)`. Ctrl+L: `2673.0 mm (25 edges)`. S 2 Enter: `5346.0 mm`. Ctrl+Z:
+  `2673.0 mm` again. Each change shows at once, so selection changes, edits
+  and undo all reach the depsgraph handler that refreshes the cached readout.
+- Object Mode hides it; back in Edit Mode it returns.
+- With the N sidebar open (region overlap on), the readout moves left of it,
+  as Blender's own navigation gizmos do.
+- No errors in Blender's log.
+- PR #68 review fix, same set-up: with the readout on, Scene > Units > Length
+  Millimeters -> Centimeters by mouse gives `587.30 cm`, `320.00 cm (closed)`,
+  `267.30 cm` at once while the depsgraph flag stayed clean (`dirty` False):
+  Units changes reach no depsgraph handler, so the rebuild comes from the
+  cache key (scene + unit settings) alone. Before the fix the mm lines stayed.
+
+**Not tested live:** a second 3D viewport, two windows on different scenes
+(unit test only), opening another .blend while it is on, Imperial or Adaptive
+units (unit tests only), a very large mesh (the
+readout is cached and re-read only after a depsgraph update), Blender 4.2.
+
 ## Verified Blender 5.2 manual passes
 
 ### A. Basketball
