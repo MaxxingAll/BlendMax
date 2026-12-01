@@ -21,10 +21,12 @@ _FONT_SIZE = 12.0
 _LINE_HEIGHT = 17.0
 _MARGIN = 14.0
 
-# The readout is cached and rebuilt only after a depsgraph update (an edit, a
-# selection change, a unit change, undo), so orbiting a big mesh does not
-# re-read every edge on each redraw.
-_state = {"handle": None, "dirty": True, "lines": None}
+# The readout is cached so orbiting a big mesh does not re-read every edge on
+# each redraw. It is rebuilt after a depsgraph update (an edit, a selection
+# change, undo) or when the scene or its units differ from the ones it was
+# built with: Units panel changes only send a window redraw and tag no ID, so
+# they never reach the depsgraph handler (PR #68 review).
+_state = {"handle": None, "dirty": True, "lines": None, "key": None}
 
 
 def collect_chains(context) -> tuple[edge_chain.EdgeChain, ...]:
@@ -67,12 +69,22 @@ def scene_formatter(scene):
     )
 
 
+def _cache_key(scene) -> tuple:
+    """What the cached lines depend on besides the meshes: the scene (two
+    windows can show different scenes) and its unit settings."""
+
+    units = scene.unit_settings
+    return (scene.as_pointer(), units.system, units.length_unit, units.scale_length)
+
+
 def readout(context) -> list[str]:
-    if _state["dirty"] or _state["lines"] is None:
+    key = _cache_key(context.scene)
+    if _state["dirty"] or _state["lines"] is None or _state["key"] != key:
         _state["lines"] = edge_chain.readout_lines(
             collect_chains(context), scene_formatter(context.scene)
         )
         _state["dirty"] = False
+        _state["key"] = key
     return _state["lines"]
 
 
@@ -150,6 +162,7 @@ def register() -> None:
         bpy.app.handlers.depsgraph_update_post.append(_mark_dirty)
     _state["dirty"] = True
     _state["lines"] = None
+    _state["key"] = None
 
 
 def unregister() -> None:
@@ -161,3 +174,4 @@ def unregister() -> None:
     if hasattr(bpy.types.WindowManager, PROP):
         delattr(bpy.types.WindowManager, PROP)
     _state["lines"] = None
+    _state["key"] = None

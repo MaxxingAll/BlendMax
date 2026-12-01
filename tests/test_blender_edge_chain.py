@@ -83,12 +83,17 @@ def fake_bmesh():
     return module
 
 
-def scene(length_unit="MILLIMETERS", scale_length=1.0):
-    return SimpleNamespace(
-        unit_settings=SimpleNamespace(
+class FakeScene:
+    def __init__(self, length_unit="MILLIMETERS", scale_length=1.0):
+        self.unit_settings = SimpleNamespace(
             system="METRIC", length_unit=length_unit, scale_length=scale_length
         )
-    )
+
+    def as_pointer(self):
+        return id(self)
+
+
+scene = FakeScene
 
 
 class EdgeChainGlueTests(unittest.TestCase):
@@ -143,6 +148,38 @@ class EdgeChainGlueTests(unittest.TestCase):
         self.assertEqual(len(calls), 1)
         module._mark_dirty(None, None)
         module.readout(context)
+        self.assertEqual(len(calls), 2)
+
+    def _counting_collect(self):
+        calls = []
+        self.module.collect_chains = lambda context: calls.append(context) or (
+            self.module.edge_chain.EdgeChain(2.673, 25, False, False),
+        )
+        self.module._state["dirty"] = True
+        return calls
+
+    def test_a_units_panel_change_rebuilds_the_readout_without_a_depsgraph_update(self):
+        # Units properties only send a window redraw (no ID tag), so the
+        # depsgraph handler never runs for them (PR #68 review).
+        calls = self._counting_collect()
+        context = SimpleNamespace(scene=scene())
+        self.assertEqual(self.module.readout(context), ["Total edge length: 2673.0 mm (25 edges)"])
+
+        context.scene.unit_settings.length_unit = "CENTIMETERS"
+        self.assertEqual(self.module.readout(context), ["Total edge length: 267.30 cm (25 edges)"])
+        context.scene.unit_settings.scale_length = 0.001
+        self.assertEqual(self.module.readout(context), ["Total edge length: 0.27 cm (25 edges)"])
+        self.assertEqual(len(calls), 3)
+        self.module.readout(context)
+        self.assertEqual(len(calls), 3)
+
+    def test_a_viewport_of_another_scene_does_not_reuse_the_cached_lines(self):
+        calls = self._counting_collect()
+        self.module.readout(SimpleNamespace(scene=scene()))
+        self.assertEqual(
+            self.module.readout(SimpleNamespace(scene=scene("METERS"))),
+            ["Total edge length: 2.6730 m (25 edges)"],
+        )
         self.assertEqual(len(calls), 2)
 
     def test_scene_formatter_follows_the_units_panel(self):

@@ -253,9 +253,15 @@ Millimetres. Objects: `PageFace`, the Storybook page face (24 pieces of
 - With the N sidebar open (region overlap on), the readout moves left of it,
   as Blender's own navigation gizmos do.
 - No errors in Blender's log.
+- PR #68 review fix, same set-up: with the readout on, Scene > Units > Length
+  Millimeters -> Centimeters by mouse gives `587.30 cm`, `320.00 cm (closed)`,
+  `267.30 cm` at once while the depsgraph flag stayed clean (`dirty` False):
+  Units changes reach no depsgraph handler, so the rebuild comes from the
+  cache key (scene + unit settings) alone. Before the fix the mm lines stayed.
 
-**Not tested live:** a second 3D viewport, opening another .blend while it is
-on, Imperial or Adaptive units (unit tests only), a very large mesh (the
+**Not tested live:** a second 3D viewport, two windows on different scenes
+(unit test only), opening another .blend while it is on, Imperial or Adaptive
+units (unit tests only), a very large mesh (the
 readout is cached and re-read only after a depsgraph update), Blender 4.2.
 
 ## Verified Blender 5.2 manual passes
