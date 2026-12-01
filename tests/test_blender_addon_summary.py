@@ -101,6 +101,11 @@ def load_addon(module_name="blendmax_blender._addon_summary_test"):
     fake_restart_notice.draw_notice = lambda _layout: False
     fake_restart_notice.disk_version = lambda: "0.1.20"
     fake_restart_notice.running_version = lambda: "0.1.19"
+    edge_events = []
+    fake_edge_chain = ModuleType("blendmax_blender.blender_edge_chain")
+    fake_edge_chain.PROP = "blendmax_total_edge_length"
+    fake_edge_chain.register = lambda: edge_events.append("register")
+    fake_edge_chain.unregister = lambda: edge_events.append("unregister")
 
     addon_path = (
         Path(__file__).resolve().parents[1] / "blendmax_blender" / "addon.py"
@@ -117,12 +122,14 @@ def load_addon(module_name="blendmax_blender._addon_summary_test"):
             "bpy_extras": fake_extras,
             "bpy_extras.io_utils": fake_io_utils,
             "blendmax_blender.restart_notice": fake_restart_notice,
+            "blendmax_blender.blender_edge_chain": fake_edge_chain,
         },
     ):
         spec.loader.exec_module(module)
     module._test_registered_classes = registered_classes
     module._test_unregistered_classes = unregistered_classes
     module._test_restart_events = restart_events
+    module._test_edge_events = edge_events
     module._test_fake_layout = FakeLayout
     return module
 
@@ -478,7 +485,8 @@ class BlendMaxMenuRegistrationTests(unittest.TestCase):
         )
         main.draw(None)
         self.assertEqual(
-            menus, ["BLENDMAX_MT_presentation", "BLENDMAX_MT_curve_uv"]
+            menus,
+            ["BLENDMAX_MT_presentation", "BLENDMAX_MT_curve_uv", "BLENDMAX_MT_edge"],
         )
 
         operators = []
@@ -491,6 +499,27 @@ class BlendMaxMenuRegistrationTests(unittest.TestCase):
             operators,
             [("blendmax.curve_uv_project_from_view", "Project From View")],
         )
+
+    def test_edge_menu_holds_the_total_edge_length_switch(self):
+        addon = self.addon
+        self.assertIn(addon.BLENDMAX_MT_edge, addon._CLASSES)
+        props = []
+        submenu = addon.BLENDMAX_MT_edge()
+        submenu.layout = SimpleNamespace(
+            prop=lambda owner, name, **kwargs: props.append((owner, name, kwargs["text"]))
+        )
+        window_manager = object()
+        submenu.draw(SimpleNamespace(window_manager=window_manager))
+        self.assertEqual(
+            props,
+            [(window_manager, "blendmax_total_edge_length", "Total Edge Length")],
+        )
+
+    def test_total_edge_length_registers_and_unregisters_with_the_addon(self):
+        self.assertEqual(self.addon._test_edge_events, ["register"])
+        self.addon.unregister()
+        self.assertEqual(self.addon._test_edge_events, ["register", "unregister"])
+        self.addon.register()
 
     def test_remove_measurement_cage_operator_is_registered(self):
         self.assertIn(
